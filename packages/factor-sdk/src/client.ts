@@ -64,7 +64,7 @@ export class FactorClient {
     } catch {
       throw new FactorError(
         "auth_required",
-        "Factor session missing or invalid. Run: pnpm auth:login",
+        "Factor session missing or invalid. Run: pnpm auth:capture (capture from your signed-in browser)",
       );
     }
     const url = new URL(
@@ -112,7 +112,7 @@ export class FactorClient {
     )
       throw new FactorError(
         "auth_required",
-        "Factor session expired or access denied. Run: pnpm auth:login",
+        "Factor session expired or access denied. Run: pnpm auth:capture (capture from your signed-in browser)",
       );
     if (response.status === 429)
       throw new FactorError(

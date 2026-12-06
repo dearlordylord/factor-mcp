@@ -55,7 +55,7 @@ export function createServer(client: FactorClient) {
               ...(known && error.code === "auth_required"
                 ? {
                     authGuidance:
-                      "Run pnpm auth:login in the Factor workspace; the next call reloads the session.",
+                      "Run pnpm auth:capture in the Factor workspace and load the printed extension in the browser where Factor is signed in; the next call reloads the session.",
                   }
                 : {}),
             }),

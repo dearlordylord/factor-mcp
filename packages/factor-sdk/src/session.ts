@@ -40,7 +40,9 @@ export async function loadSession(path: string): Promise<Session> {
   try {
     return SessionSchema.parse(JSON.parse(await readFile(path, "utf8")));
   } catch {
-    throw new Error("Factor session missing or invalid. Run: pnpm auth:login");
+    throw new Error(
+      "Factor session missing or invalid. Run: pnpm auth:capture (capture from your signed-in browser)",
+    );
   }
 }
 export async function writePrivateJson(
