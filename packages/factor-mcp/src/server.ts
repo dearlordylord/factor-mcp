@@ -186,7 +186,7 @@ export function createServer(client: FactorClient) {
     "factor_save_selections",
     {
       description:
-        "Automatically replace and SAVE weekly main-meal quantities, preserving add-ons. Checks current deadline, permissions, valid meal indices, and plan quota; verifies by reading saved selections back. Unlisted main meals are removed. Extra or under-quota selections require explicit intent via their flags. Optional expectedRevision prevents overwriting a changed snapshot. Do not blindly retry if writeMayHaveSucceeded is true.",
+        "Automatically replace and SAVE weekly main-meal quantities, preserving add-ons. Checks current deadline, permissions, valid meal indices, and plan quota; verifies by reading saved selections back. Unlisted main meals are removed. Extra or under-quota selections require explicit intent via their flags; they resize that week's box and change its price, and are refused while add-ons are selected. Optional expectedRevision prevents overwriting a changed snapshot. Do not blindly retry if writeMayHaveSucceeded is true.",
       inputSchema: {
         ...context,
         selections: SelectionsSchema,
