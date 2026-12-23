@@ -13,19 +13,19 @@ Requires Node.js 22.22.2+ or 24.15.0+ within those major versions. Factor Canada
 Install the published npm packages:
 
 ```bash
-npm install -g @firfi/factor-cli@0.1.1 @firfi/factor-mcp@0.1.1
+npm install -g @firfi/factor-cli@0.1.2 @firfi/factor-mcp@0.1.2
 factor auth capture
 ```
 
 Or capture a session without a global installation:
 
 ```bash
-npx -y @firfi/factor-cli@0.1.1 auth capture
+npx -y @firfi/factor-cli@0.1.2 auth capture
 ```
 
 Configure your MCP client as shown below. Each user captures their own Factor session locally; no maintainer account or credentials are distributed. The temporary capture extension can be removed afterward; renewal is necessary when Factor expires the session.
 
-The [GitHub Release](https://github.com/dearlordylord/factor-mcp/releases/tag/v0.1.1) also provides package tarballs. The SDK is available separately as `@firfi/factor-sdk` for application developers.
+The [GitHub Release](https://github.com/dearlordylord/factor-mcp/releases/tag/v0.1.2) also provides package tarballs. The SDK is available separately as `@firfi/factor-sdk` for application developers.
 
 ## Setup from source
 
@@ -74,7 +74,7 @@ Run the published npm package:
   "mcpServers": {
     "factor": {
       "command": "npx",
-      "args": ["-y", "@firfi/factor-mcp@0.1.1"]
+      "args": ["-y", "@firfi/factor-mcp@0.1.2"]
     }
   }
 }
