@@ -122,9 +122,9 @@ Example tool input:
 }
 ```
 
-This replaces all main-meal quantities: unlisted main meals are removed. It preserves existing add-ons through the web app's `ignore_addons=true` flow. Quantity totals determine quota, so two recipes with quantities 3 and 5 fill an eight-meal plan.
+This replaces all main-meal quantities: unlisted main meals are removed. A selection that fills the box preserves existing add-ons through the web app's `ignore_addons=true` flow. Quantity totals determine quota, so two recipes with quantities 3 and 5 fill an eight-meal plan.
 
-Saving below quota requires `allowUnderQuota=true`; extra meals require `allowExtraMeals=true` and can add charges. These flags represent intentional choices, not a required human approval flow. Premium meal surcharges may still apply within the plan quota: inspect menu pricing when selecting meals. A plan quota is a meal count, not a spending budget.
+Saving below quota requires `allowUnderQuota=true`; extra meals require `allowExtraMeals=true` and can add charges. Factor resizes the box for that week only; the subscription's plan size stays the same. These saves are refused while add-ons are selected. The flags represent intentional choices, not a required human approval flow. Premium meal surcharges may still apply within the plan quota: inspect menu pricing when selecting meals. A plan quota is a meal count, not a spending budget.
 
 Unknown plan size, missing edit permission, ambiguous deadline, sold-out selections, and stale revisions stop the write. Factor's timestamp offset controls the deadline. There is no hard-coded weekday or timezone cutoff.
 

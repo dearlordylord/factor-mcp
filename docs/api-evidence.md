@@ -19,3 +19,11 @@ Preview and unchanged-selection save/readback passed against the live account; t
 ## Recipe details
 
 `chunks/24466-43805c6ab52dd2f3.js` module `960475` loads recipe previews with GET `/recipes/recipes/{recipeId}` using the gateway client. `chunks/2533-69974db9ca82956a.js` confirms the same request and country/locale query. `chunks/55390-6ac246548733882f.js` renders `recipe.ingredients[].name`, allergen tags and `descriptionHTML` for ready-to-eat meals. The SDK exposes this read path through `factor_get_recipe_details`; malformed ingredients fail closed and missing lists are explicitly unavailable. Authenticated live verification passed on October 1, 2026 for BBQ Pulled Pork, Lebanese Beef & Rice Bowl, and Japanese Shrimp Donburi. Responses include structured ingredients and nutrition arrays, allergens, and compound ingredient declarations in description/descriptionHTML. A selection-changing cart save for 2026-W42 also passed live readback verification (six main meals, no extras added).
+
+## Changing the number of meals in a week
+
+`PUT /v1/carts/{week}` carries the box size in `product-sku`, so the SDK uses it only for a selection that fills the week's current box. For any other size it sends the web app's `UpdateCart` mutation: `POST /graphql` with variables `deliveryId` (the week), `planId` (the subscription's `customerPlanId`) and `selection`, a full list of `{productId, quantity, pairedWith: []}`. `productId` is `recipe.shoppableProductId` from the same week's menu.
+
+A web-app save of seven meals on a six-meal plan changed that week's delivery product to the seven-meal box and left the subscription and other weeks on six. The SDK's own `UpdateCart` request passed a live check that resubmitted an identical seven-meal selection: the server accepted it and the selection, box and other weeks stayed the same. Changing the box size through the SDK, in either direction, is covered by synthetic tests only.
+
+How `UpdateCart` treats selected add-ons is unknown, so the SDK refuses these saves while any add-on is selected or the add-on section cannot be read.

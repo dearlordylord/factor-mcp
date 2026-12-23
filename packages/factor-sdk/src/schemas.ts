@@ -126,6 +126,23 @@ export const MenuSchema = z.object({
   addOns: z.unknown().optional(),
 });
 export type Menu = z.infer<typeof MenuSchema>;
+export const AddOnsSchema = z.object({
+  groups: z.array(
+    z.object({
+      addOns: z.array(
+        z.object({
+          selection: z
+            .object({
+              quantity: z.number().nullable().optional(),
+              oneOffQuantity: z.number().nullable().optional(),
+            })
+            .nullable()
+            .optional(),
+        }),
+      ),
+    }),
+  ),
+});
 export const SelectionSchema = z
   .object({
     index: z.number().int().nonnegative(),
@@ -190,4 +207,22 @@ export const PastDeliveriesSchema = z.object({
     }),
   ),
   nextWeek: WeekSchema.nullable().optional(),
+});
+export const UpdateCartResponseSchema = z.object({
+  data: z
+    .object({
+      updateCart: z
+        .object({
+          errors: z.array(
+            z.object({
+              type: z.string().nullable().optional(),
+              category: z.string().nullable().optional(),
+            }),
+          ),
+        })
+        .nullable(),
+    })
+    .nullable()
+    .optional(),
+  errors: z.array(z.unknown()).optional(),
 });

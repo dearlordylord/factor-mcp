@@ -3,6 +3,7 @@ import {
   type Delivery,
   type Menu,
   type Selection,
+  AddOnsSchema,
   SelectionsSchema,
 } from "./schemas.js";
 
@@ -55,6 +56,18 @@ export function selections(menu: Menu): Selection[] {
     .filter((m) => (m.selection?.quantity ?? 0) > 0)
     .map((m) => ({ index: m.index, quantity: m.selection?.quantity ?? 0 }))
     .sort((a, b) => a.index - b.index);
+}
+/** An add-on section that cannot be read counts as selected, so callers never drop paid items. */
+export function hasSelectedAddOns(menu: Menu): boolean {
+  if (menu.addOns === undefined || menu.addOns === null) return false;
+  const parsed = AddOnsSchema.safeParse(menu.addOns);
+  if (!parsed.success) return true;
+  return parsed.data.groups.some((group) =>
+    group.addOns.some(
+      ({ selection }) =>
+        (selection?.quantity ?? 0) > 0 || (selection?.oneOffQuantity ?? 0) > 0,
+    ),
+  );
 }
 export function quota(delivery: Delivery, chosen: readonly Selection[]) {
   const planned = delivery.product?.specs?.meals;

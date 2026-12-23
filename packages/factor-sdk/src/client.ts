@@ -11,8 +11,10 @@ import {
   WeekSchema,
   RecipeIdSchema,
   RecipeDetailsSchema,
+  UpdateCartResponseSchema,
   type Delivery,
   type Menu,
+  type Selection,
   type Subscription,
 } from "./schemas.js";
 import {
@@ -20,10 +22,25 @@ import {
   editability,
   quota,
   revision,
+  hasSelectedAddOns,
   sameSelection,
   selections,
   validateSelection,
 } from "./domain.js";
+
+const UPDATE_CART = `mutation UpdateCart($deliveryId: DeliveryId!, $planId: PlanId!, $selection: [UpdateSelectionInput!]!) {
+  updateCart(deliveryId: $deliveryId, planId: $planId, selection: $selection) {
+    errors {
+      category
+      limit
+      productId
+      requestedQuantity
+      selectedQuantity
+      type
+    }
+    seamlessDowngraded
+  }
+}`;
 
 export interface FactorPorts {
   session: () => Promise<Session>;
@@ -85,6 +102,12 @@ export class FactorClient {
     if (path === "/my-deliveries/menu") {
       headers["X-Market-API-Version"] = "3";
       headers["X-Food-Categorization"] = "false";
+    }
+    if (path === "/graphql") {
+      headers.accept =
+        "application/graphql-response+json,application/json;q=0.9";
+      headers["apollographql-client-name"] = "Factor";
+      headers["apollographql-client-platform"] = "web";
     }
     if (body !== undefined) headers["content-type"] = "application/json";
     let response: Response;
@@ -393,34 +416,18 @@ export class FactorClient {
       );
     if (sameSelection(selections(menu), desired))
       return { saved: true, changed: false, verified: true, week, quota: q };
-    const customer = subscription.customer?.id;
-    const sku = delivery.product?.handle ?? delivery.product?.sku;
-    if (!customer || !sku)
-      throw new FactorError(
-        "context_missing",
-        "Customer ID or product SKU is missing; no save was sent",
-      );
-    // The web app uses ignore_addons for main-meal-only updates. Existing extras stay on the server.
-    const query: Record<string, string> = {
-      subscription: subscriptionId,
-      customer,
-      week,
-      "product-sku": sku,
-      update_quantity: "true",
-      ignore_addons: "true",
-    };
-    if (subscription.preset) query.preference = subscription.preset;
-    if (delivery.cutoffDate) query.cutoff_time = delivery.cutoffDate;
+    // PUT /v1/carts addresses one box size, so it only fits a selection that fills the current box.
+    const send =
+      q.status === "filled"
+        ? this.prepareCartPut(subscription, delivery, week, desired)
+        : this.prepareUpdateCart(subscription, menu, week, desired);
     // Recheck the clock after all local validation, immediately before sending.
     if (!editability(delivery, this.ports.now()).editable)
       throw new FactorError(
         "week_locked",
         "The edit deadline passed before saving",
       );
-    await this.request(`/v1/carts/${week}`, z.unknown(), query, "PUT", {
-      meals: desired,
-      extras: [],
-    });
+    await send();
     let after;
     try {
       after = await this.getWeek(subscriptionId, week);
@@ -446,6 +453,85 @@ export class FactorClient {
       selectedMeals: after.selectedMeals,
       revision: after.revision,
       editability: after.editability,
+    };
+  }
+  private prepareCartPut(
+    subscription: Subscription,
+    delivery: Delivery,
+    week: string,
+    desired: Selection[],
+  ): () => Promise<unknown> {
+    const customer = subscription.customer?.id;
+    const sku = delivery.product?.handle ?? delivery.product?.sku;
+    if (!customer || !sku)
+      throw new FactorError(
+        "context_missing",
+        "Customer ID or product SKU is missing; no save was sent",
+      );
+    // The web app uses ignore_addons for main-meal-only updates. Existing extras stay on the server.
+    const query: Record<string, string> = {
+      subscription: subscription.id,
+      customer,
+      week,
+      "product-sku": sku,
+      update_quantity: "true",
+      ignore_addons: "true",
+    };
+    if (subscription.preset) query.preference = subscription.preset;
+    if (delivery.cutoffDate) query.cutoff_time = delivery.cutoffDate;
+    return () =>
+      this.request(`/v1/carts/${week}`, z.unknown(), query, "PUT", {
+        meals: desired,
+        extras: [],
+      });
+  }
+  /** Saves a selection whose size differs from the box; Factor resizes that week's box to match. */
+  private prepareUpdateCart(
+    subscription: Subscription,
+    menu: Menu,
+    week: string,
+    desired: Selection[],
+  ): () => Promise<void> {
+    if (hasSelectedAddOns(menu))
+      throw new FactorError(
+        "add_ons_selected",
+        "Changing the number of meals is not supported while add-ons are selected. Make this change on the Factor website; no save was sent.",
+      );
+    const planId = subscription.customerPlanId;
+    if (!planId)
+      throw new FactorError(
+        "context_missing",
+        "Customer plan ID is missing; no save was sent",
+      );
+    const selection = desired.map(({ index, quantity }) => {
+      const productId = menu.meals.find((m) => m.index === index)?.recipe
+        ?.shoppableProductId;
+      if (!productId)
+        throw new FactorError(
+          "context_missing",
+          `Product ID for meal index ${index} is missing; no save was sent`,
+        );
+      return { productId, quantity, pairedWith: [] };
+    });
+    return async () => {
+      const response = await this.request(
+        "/graphql",
+        UpdateCartResponseSchema,
+        {},
+        "POST",
+        {
+          operationName: "UpdateCart",
+          variables: { deliveryId: week, planId, selection },
+          query: UPDATE_CART,
+        },
+      );
+      const errors = response.data?.updateCart?.errors;
+      if (response.errors?.length || !errors || errors.length)
+        throw new FactorError(
+          "cart_rejected",
+          `Factor rejected the cart update${errors?.length ? `: ${errors.map((e) => e.type ?? e.category ?? "unknown").join(", ")}` : ""}. Read the week before retrying.`,
+          true,
+        );
     };
   }
 }
